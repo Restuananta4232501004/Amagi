@@ -1,0 +1,321 @@
+#TUGAS 2
+# DATA UNIT 1
+installed_mw = 330
+calorific_value = 4400
+
+energy = [
+    5576, 6098, 6078, 6095, 6074, 6077, 5564, 5552, 6100, 6083,
+    6097, 6089, 6066, 5533, 5566, 6097, 3592, 6059, 6100, 6098,
+    5565, 5571, 6103, 6135, 6065, 6071, 6086, 5577, 5575, 6062
+]  # MWh
+
+coal = [
+    2998, 3258, 3250, 3263, 3249, 3246, 2993, 2983, 3258, 3258,
+    3253, 3249, 3244, 2996, 3009, 3257, 1950, 3234, 3261, 3262,
+    3015, 2995, 3260, 3275, 3248, 3264, 3267, 2998, 3008, 3240
+]  # ton
+
+run_hours = [24] * 30
+run_hours[16] = 18
+
+print("Jumlah data energi:", len(energy))
+print("Jumlah data batu bara:", len(coal))
+print("Jumlah data jam operasi:", len(run_hours))
+print("Energi hari ke-17:", energy[16], "MWh")
+print("Jam operasi hari ke-17:", run_hours[16], "jam")
+
+#TASK 1
+# 1. Fungsi Heat Rate
+def heat_rate(coal_t, energy_mwh, calorific_value):
+    """Menghitung heat rate dalam satuan kcal/kWh."""
+    if energy_mwh <= 0:
+        raise ValueError("Energi harus lebih besar dari nol")
+
+    return coal_t * calorific_value / energy_mwh
+
+
+# 2. Fungsi Thermal Efficiency
+def thermal_efficiency(heat_rate_value):
+    """Menghitung efisiensi termal dalam persen."""
+    if heat_rate_value <= 0:
+        raise ValueError("Heat rate harus lebih besar dari nol")
+
+    return 860 / heat_rate_value * 100
+
+
+# 3. Fungsi Capacity Factor
+def capacity_factor(energy_mwh, installed_mw, run_hours):
+    """Menghitung capacity factor dalam persen."""
+    if energy_mwh <= 0:
+        raise ValueError("Energi harus lebih besar dari nol")
+
+    if installed_mw <= 0 or run_hours <= 0:
+        raise ValueError("Kapasitas dan jam operasi harus positif")
+
+    return energy_mwh / (installed_mw * run_hours) * 100
+
+
+# 4. Fungsi Specific Coal Consumption
+def specific_coal_consumption(coal_t, energy_mwh):
+    """Menghitung konsumsi batu bara spesifik dalam ton/MWh."""
+    if energy_mwh <= 0:
+        raise ValueError("Energi harus lebih besar dari nol")
+
+    return coal_t / energy_mwh
+
+
+# 5. Fungsi Day Status
+def day_status(efficiency, run_hours):
+    """Menentukan status operasi berdasarkan efisiensi dan jam operasi."""
+    if run_hours < 24:
+        return "NOT FULL"
+    elif efficiency < 36.3:
+        return "LOW EFFICIENCY"
+    else:
+        return "NORMAL"
+
+#TASK 2
+def print_report(energy, coal, run_hours,
+                 installed_mw, calorific_value):
+    """Menampilkan tabel KPI harian pembangkit listrik."""
+
+    print("=" * 91)
+    print("                 LAPORAN KPI PEMBANGKIT LISTRIK UNIT 1")
+    print("=" * 91)
+
+    print(
+        f"{'Hari':<6}"
+        f"{'HR (kcal/kWh)':<18}"
+        f"{'Eff (%)':<12}"
+        f"{'CF (%)':<12}"
+        f"{'SCC (t/MWh)':<16}"
+        f"{'Status':<18}"
+    )
+
+    print("-" * 91)
+
+    for i in range(len(energy)):
+        hr = heat_rate(coal[i], energy[i], calorific_value)
+
+        eff = thermal_efficiency(hr)
+
+        cf = capacity_factor(
+            energy[i], installed_mw, run_hours[i]
+        )
+
+        scc = specific_coal_consumption(coal[i], energy[i])
+
+        status = day_status(eff, run_hours[i])
+
+        print(
+            f"{i+1:<6}"
+            f"{hr:<18.2f}"
+            f"{eff:<12.2f}"
+            f"{cf:<12.2f}"
+            f"{scc:<16.4f}"
+            f"{status:<18}"
+        )
+
+    print("=" * 91)
+
+
+# Menampilkan laporan Unit 1
+print_report(
+    energy,
+    coal,
+    run_hours,
+    installed_mw,
+    calorific_value
+)
+
+#TASK 3
+# Menghitung efisiensi setiap hari
+efficiencies = []
+
+for i in range(len(energy)):
+    hr = heat_rate(coal[i], energy[i], calorific_value)
+    eff = thermal_efficiency(hr)
+    efficiencies.append(eff)
+
+
+# Rata-rata efisiensi
+average_efficiency = sum(efficiencies) / len(efficiencies)
+
+
+# Capacity Factor bulanan
+monthly_capacity_factor = (
+    sum(energy) / (installed_mw * sum(run_hours)) * 100
+)
+
+
+# Menghitung jumlah hari berdasarkan status
+status_count = {
+    "NORMAL": 0,
+    "LOW EFFICIENCY": 0,
+    "NOT FULL": 0
+}
+
+for i in range(len(energy)):
+    status = day_status(efficiencies[i], run_hours[i])
+    status_count[status] += 1
+
+
+# Mencari tiga hari dengan efisiensi terendah
+daily_efficiency = []
+
+for i in range(len(efficiencies)):
+    daily_efficiency.append((efficiencies[i], i + 1))
+
+lowest_days = sorted(daily_efficiency)[:3]
+
+
+# Menampilkan ringkasan
+print("========== RINGKASAN KPI UNIT 1 ==========")
+
+print(f"Rata-rata efisiensi : {average_efficiency:.2f}%")
+
+print(f"Capacity Factor bulanan : {monthly_capacity_factor:.2f}%")
+
+print("\nJumlah hari berdasarkan status:")
+
+for status, jumlah in status_count.items():
+    print(f"{status}: {jumlah} hari")
+
+print("\nTiga hari dengan efisiensi terendah:")
+
+for efficiency, day in lowest_days:
+    print(f"Hari ke-{day}: {efficiency:.2f}%")
+
+#TASK 4
+# DATA UNIT 2
+installed_mw_2 = 600
+calorific_value_2 = 5100
+
+energy_2 = [12150, 12080, 11020, 12210, 12095]
+
+coal_2 = [5240, 5225, 4790, 5260, 5230]
+
+# Asumsi Unit 2 beroperasi 24 jam setiap hari
+run_hours_2 = [24] * 5
+
+
+# Menampilkan laporan Unit 2
+print("=" * 91)
+print("                 LAPORAN KPI PEMBANGKIT LISTRIK UNIT 2")
+print("=" * 91)
+
+print(
+    f"{'Hari':<6}"
+    f"{'HR (kcal/kWh)':<18}"
+    f"{'Eff (%)':<12}"
+    f"{'CF (%)':<12}"
+    f"{'SCC (t/MWh)':<16}"
+    f"{'Status':<18}"
+)
+
+print("-" * 91)
+
+efficiencies_2 = []
+
+for i in range(len(energy_2)):
+
+    hr = heat_rate(
+        coal_2[i], energy_2[i], calorific_value_2
+    )
+
+    eff = thermal_efficiency(hr)
+
+    cf = capacity_factor(
+        energy_2[i], installed_mw_2, run_hours_2[i]
+    )
+
+    scc = specific_coal_consumption(
+        coal_2[i], energy_2[i]
+    )
+
+    status = day_status(eff, run_hours_2[i])
+
+    efficiencies_2.append(eff)
+
+    print(
+        f"{i+1:<6}"
+        f"{hr:<18.2f}"
+        f"{eff:<12.2f}"
+        f"{cf:<12.2f}"
+        f"{scc:<16.4f}"
+        f"{status:<18}"
+    )
+
+print("=" * 91)
+
+
+# Ringkasan Unit 2
+average_efficiency_2 = (
+    sum(efficiencies_2) / len(efficiencies_2)
+)
+
+monthly_cf_2 = (
+    sum(energy_2) /
+    (installed_mw_2 * sum(run_hours_2)) * 100
+)
+
+print("\n========== RINGKASAN UNIT 2 ==========")
+print(f"Rata-rata efisiensi : {average_efficiency_2:.2f}%")
+print(f"Capacity Factor : {monthly_cf_2:.2f}%")
+
+#TASK 5
+# Pengujian fungsi Heat Rate
+assert heat_rate(1, 2, 4400) == 2200
+
+# Pengujian Thermal Efficiency
+assert round(thermal_efficiency(2200), 2) == 39.09
+
+# Pengujian Capacity Factor
+assert capacity_factor(330, 330, 1) == 100
+
+# Pengujian Specific Coal Consumption
+assert specific_coal_consumption(100, 200) == 0.5
+
+# Pengujian Day Status
+assert day_status(36.5, 24) == "NORMAL"
+assert day_status(36.0, 24) == "LOW EFFICIENCY"
+assert day_status(36.5, 18) == "NOT FULL"
+
+# Pengujian energi nol dan negatif
+try:
+    heat_rate(1, 0, 4400)
+except ValueError:
+    print("Pengujian energi nol berhasil")
+
+try:
+    specific_coal_consumption(100, -5)
+except ValueError:
+    print("Pengujian energi negatif berhasil")
+
+print("Semua pengujian fungsi berhasil!")
+
+#TASK 5
+# Memastikan jumlah data Unit 2 sesuai
+assert len(energy_2) == 5
+assert len(coal_2) == 5
+assert len(run_hours_2) == 5
+
+# Memastikan semua fungsi menghasilkan nilai yang benar
+assert round(heat_rate(5240, 12150, 5100), 2) == 2199.51
+
+assert round(
+    thermal_efficiency(heat_rate(5240, 12150, 5100)), 2
+) == 39.10
+
+assert round(
+    capacity_factor(12150, 600, 24), 2
+) == 84.38
+
+assert round(
+    specific_coal_consumption(5240, 12150), 4
+) == 0.4313
+
+assert day_status(39.10, 24) == "NORMAL"
+
+print("Semua pengujian Unit 2 berhasil!")
+print("Program KPI Unit 1 dan Unit 2 berhasil dijalankan.")
